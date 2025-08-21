@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Task extends Model
 {
     protected $fillable = [
+        'title',
         'description',
         'category_id',
         'duration',
@@ -18,6 +19,10 @@ class Task extends Model
         'date_due',
         'maximum_chunk_duration',
         'is_done',
+        'is_chunkable',
+        'scheduled_date',
+        'scheduled_time',
+        'status',
     ];
 
     protected $casts = [

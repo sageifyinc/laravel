@@ -15,6 +15,23 @@ class TaskResource extends BaseResource
      */
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            'id' => (string) $this->id,
+            'title' => $this->title,
+            'estimatedDuration' => $this->duration,
+            'completed' => (bool) $this->is_done,
+            'scheduledTime' => $this->scheduled_time,
+            'scheduledDate' => $this->scheduled_date,
+            'description' => $this->description,
+            'chunkable' => (bool) $this->is_chunkable,
+            'urgency' => $this->whenLoaded('urgency'),
+            'importance' => $this->whenLoaded('importance'),
+            'recurring' => (bool) $this->is_repeating,
+            'category' => $this->whenLoaded('category'),
+            'durationHours' => intdiv($this->duration, 60),
+            'durationMinutes' => $this->duration % 60,
+            'dueDate' => $this->date_due,
+            'status' => $this->status,
+        ];
     }
 }
