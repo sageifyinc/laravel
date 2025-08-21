@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Task extends Model
 {
@@ -24,18 +26,65 @@ class Task extends Model
         'date_due' => 'date',
     ];
 
-    public function category()
+    /*
+    |--------------------------------------------------------------------------
+    | helper layer
+    |--------------------------------------------------------------------------
+    | ///
+    |
+    */
+
+    public function timeRemaining(): int
+    {
+        $used = $this->chunks()->sum('duration');
+        return max(0, $this->duration - $used);
+    }
+
+    public function markDoneIfNeeded(): void
+    {
+        if ($this->is_repeating) {
+            $this->is_done = false;
+        } else {
+            $this->is_done = $this->timeRemaining() <= 0;
+        }
+        $this->save();
+    }
+
+    public function scopeDone($query)
+    {
+        return $query->where('is_done', true);
+    }
+
+    public function scopeNotDone($query)
+    {
+        return $query->where('is_done', false);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | relationsift layer
+    |--------------------------------------------------------------------------
+    | ///
+    |
+    */
+
+    public function category(): BelongsTo
     {
         return $this->belongsTo(MasterData::class, 'category_id');
     }
 
-    public function urgency()
+    public function urgency(): BelongsTo
     {
         return $this->belongsTo(MasterData::class, 'urgency_id');
     }
 
-    public function importance()
+    public function importance(): BelongsTo
     {
         return $this->belongsTo(MasterData::class, 'importance_id');
+    }
+
+    public function chunks(): HasMany
+    {
+        return $this->hasMany(TaskChunk::class);
     }
 }

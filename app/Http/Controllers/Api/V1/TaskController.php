@@ -8,6 +8,7 @@ use App\Http\Requests\V1\Task\StoreTaskRequest;
 use App\Http\Requests\V1\Task\UpdateTaskRequest;
 use App\Http\Resources\V1\Task\TaskResource;
 use App\Models\Task;
+use App\Services\TaskSchedulerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -22,10 +23,21 @@ class TaskController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $tasks = Task::with(['category','urgency','importance'])->get();
-        return TaskResource::   collection($tasks);
+        $query = Task::with(['category','urgency','importance', 'chunks']);
+
+        if ($request->has('is_done')) {
+            if ($request->boolean('is_done')) {
+                $query->done();
+            } else {
+                $query->notDone();
+            }
+        }
+
+        $tasks = $query->get();
+
+        return TaskResource::collection($tasks);
     }
 
     /**
@@ -61,5 +73,22 @@ class TaskController extends Controller
     {
         $task->delete();
         return response()->json(null, 204);
+    }
+
+    public function dropOntoDay(Request $request, Task $task, TaskSchedulerService $scheduler)
+    {
+        $request->validate([
+            'day' => ['required', 'date']
+        ]);
+
+        $day = new \DateTime($request->input('day'));
+
+        $chunk = $scheduler->dropTaskOntoDay($task, $day);
+
+        return response()->json([
+            'status' => 'success',
+            'task' => $task->fresh()->load(['chunks']),
+            'chunk' => $chunk,
+        ]);
     }
 }

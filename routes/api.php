@@ -10,4 +10,6 @@ Route::get('/user', function (Request $request) {
 
 Route::prefix('v1')->group(callback: function() {
     Route::apiResource('task', TaskController::class);
+    Route::post('v1/tasks/{task}/drop', [TaskController::class, 'dropOntoDay']);
+
 });
