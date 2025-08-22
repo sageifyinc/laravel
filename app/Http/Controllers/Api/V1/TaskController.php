@@ -78,17 +78,21 @@ class TaskController extends Controller
     public function dropOntoDay(Request $request, Task $task, TaskSchedulerService $scheduler)
     {
         $request->validate([
-            'day' => ['required', 'date']
+            'scheduledDate' => ['nullable', 'date'],
+            'scheduledTime' => ['nullable']
         ]);
 
-        $day = new \DateTime($request->input('day'));
+        $day = new \DateTime($request->input('scheduledDate'));
 
-        $chunk = $scheduler->dropTaskOntoDay($task, $day);
+        if($task->is_chunkable) {
+            $chunk = $scheduler->dropTaskOntoDay($task, $day);
+        }
 
-        return response()->json([
-            'status' => 'success',
-            'task' => $task->fresh()->load(['chunks']),
-            'chunk' => $chunk,
-        ]);
+        $task->scheduled_time = $request->input('scheduledTime');
+        $task->scheduled_date = $request->input('scheduledDate');
+        $task->is_done = false;
+        $task->save();
+
+        return new TaskResource($task);
     }
 }
