@@ -15,5 +15,7 @@ Route::prefix('v1')->group(callback: function() {
 
     Route::apiResource('activities', ActivityController::class);
     Route::patch('/activities/{id}/occurrence', [ActivityController::class, 'removeOccurrence']);
+    Route::patch('/activities/order', [ActivityController::class, 'updateOrder']);
+
 
 });

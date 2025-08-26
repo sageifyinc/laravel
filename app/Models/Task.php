@@ -23,6 +23,7 @@ class Task extends Model
         'scheduled_date',
         'scheduled_time',
         'status',
+        'order'
     ];
 
     protected $casts = [

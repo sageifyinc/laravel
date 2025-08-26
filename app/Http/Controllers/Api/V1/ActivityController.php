@@ -18,7 +18,7 @@ class ActivityController extends Controller
      */
     public function index()
     {
-        $activities = Activity::with('recurrence')->get();
+        $activities = Activity::with('recurrence')->orderBy('order')->get();
         return ActivityResource::collection($activities);
     }
 
@@ -81,33 +81,47 @@ class ActivityController extends Controller
     public function removeOccurrence(Request $request, $id)
     {
         $activity = Activity::with('recurrence')->findOrFail($id);
-    $date = $request->input('date'); // string Y-m-d
-    $occurrence = $request->input('occurrence'); // optional
+        $date = $request->input('date');
+        $occurrence = $request->input('occurrence');
 
-    // CASE 1: Single date activity
-    if ($activity->date === $date) {
-        $activity->date = null;
-        $activity->save();
+        if ($activity->date === $date) {
+            $activity->date = null;
+            $activity->save();
+        }
+
+        elseif ($activity->days_of_week && in_array(Carbon::parse($date)->dayOfWeek, $activity->days_of_week)) {
+            $day = Carbon::parse($date)->dayOfWeek;
+            $activity->days_of_week = array_values(array_diff($activity->days_of_week, [$day]));
+            $activity->save();
+        }
+
+        elseif ($activity->recurrence) {
+            $recurrence = $activity->recurrence;
+            $excluded = $recurrence->excluded_dates ?? [];
+            if (!in_array($date, $excluded)) {
+                $excluded[] = $date;
+                $recurrence->occurrences = $excluded;
+                $recurrence->save();
+            }
+        }
+
+        return new ActivityResource($activity->fresh('recurrence'));
     }
 
-    // CASE 2: Days of week activity
-    elseif ($activity->days_of_week && in_array(Carbon::parse($date)->dayOfWeek, $activity->days_of_week)) {
-        $day = Carbon::parse($date)->dayOfWeek;
-        $activity->days_of_week = array_values(array_diff($activity->days_of_week, [$day]));
-        $activity->save();
+    public function updateOrder(Request $request)
+    {
+        $data = $request->validate([
+            'order' => 'required|array',
+            'order.*.id' => 'required|integer|exists:activities,id',
+            'order.*.order' => 'required|integer',
+        ]);
+
+        foreach ($data['order'] as $item) {
+            Activity::where('id', $item['id'])
+                ->update(['order' => $item['order']]);
+        }
+
+        return response()->json(['message' => 'Order updated successfully']);
     }
-
-    // elseif ($activity->recurrence) {
-    //     $recurrence = $activity->recurrence;
-    //     $excluded = $recurrence->excluded_dates ?? [];
-    //     if (!in_array($date, $excluded)) {
-    //         $excluded[] = $date;
-    //         $recurrence->occurrences = $excluded;
-    //         $recurrence->save();
-    //     }
-    // }
-
-    return response()->json($activity->fresh('recurrence'));
-}
 
 }

@@ -33,7 +33,6 @@ class StoreActivityRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'type'        => ['required', 'in:event,preset'],
 
-            // nested recurrence
             'recurrence.type'        => ['nullable', 'in:daily,weekly,monthly,yearly'],
             'recurrence.interval'    => ['nullable', 'integer', 'min:1'],
             'recurrence.days_of_week'=> ['nullable', 'array'],

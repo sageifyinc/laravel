@@ -15,10 +15,10 @@ use Illuminate\Http\Request;
 class TaskController extends Controller
 {
 
-    public function __construct()
-    {
-        // $this->authorizeResource(Task::class, 'task');
-    }
+    // public function __construct()
+    // {
+    //     $this->authorizeResource(Task::class);
+    // }
 
     /**
      * Display a listing of the resource.

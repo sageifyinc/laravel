@@ -18,6 +18,7 @@ class Activity extends Model
         'days_of_week',
         'description',
         'type',
+        'order'
     ];
 
     protected $casts = [
